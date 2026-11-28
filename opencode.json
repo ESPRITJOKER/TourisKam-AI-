@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "n8n": {
+        "type": "remote",
+        "url": "https://touriscam.app.n8n.cloud/mcp-server/http"
+      }
+    }
+  }
+}

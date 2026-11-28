@@ -1,6 +1,27 @@
 # TOURISCAM AI STATUS
 
-_Last updated: 2026-11-28 (v2 agent upgrade — Phase A schema applied ✅)_
+_Last updated: 2026-11-28 (v2 agent live; end-to-end reply, buttons, itinerary and reminders verified ✅)_
+
+### Latest pass (28 Nov, after the v2 upgrade log below)
+- Agent `JkaZRlIWDy2oRlqB` is **published/live** at 39 nodes with 12 tools: added
+  `opt_in_reminders` (explicit consent + `pgp_sym_encrypt` with `{{ $vars.PROFILE_ENC_KEY }}`)
+  and `send_whatsapp_quick_replies` (Graph API `v23.0` interactive buttons via the
+  existing `WhatsApp account` credential). `Normalize Message` now accepts button/list
+  replies as text. `confirm_itinerary` inserts `scheduled_reminders` rows from
+  `itinerary_json`. A `Polish System Prompt` node allows brief warm/travel small talk.
+- Reminder cron `fkgcSD75rdb2L7jT` is now **active**; placeholders replaced with
+  `{{ $vars.PROFILE_ENC_KEY }}` and phone number id `1440548959147289`. Manual test exec 44 passed.
+- Throwaway `Diag Gemini` workflow `43EomINC4X6rLcDK` and temporary `Temp Gemini Probe`
+  workflow `Wvt5xuaWxvrjykyQ` were **archived**.
+- Generation model is now `models/gemini-3.5-flash-lite`. The current Gemini key is valid,
+  but `gemini-3.8-flash` returns 503 high-demand and `gemini-2.5-flash` is retired for
+  new users. Full live reply + WhatsApp delivery verified in exec `66`.
+- Additional live verifications: button tap normalization + reminder opt-in (exec `72`),
+  real Graph API interactive buttons (exec `87`), itinerary draft save (exec `103`),
+  confirmation → two `scheduled_reminders` rows (exec `113`).
+- Still blocking: `PROFILE_ENC_KEY` is unset/null in n8n, so consent is stored but
+  `phone_enc` stays NULL and cron delivery has no due rows. The temporary Meta token
+  also needs replacing before go-live. See `HANDOFF.md` §7 for the checklist.
 
 ## v2 AGENT UPGRADE (current track)
 Upgrading the fixed RAG pipeline into a stateful, tool-calling concierge agent.
@@ -31,33 +52,37 @@ Channel = Meta WhatsApp Cloud API; LLM = Gemini only; privacy = two-plane
   live tools are the structured/stateful ones. Pinned test (exec 3) passed:
   routing, hash privacy, profile injection, trust-labelled context, analytics
   all correct.
-- ⏭️ **Go-live pending (user):** (1) create the 4th credential
-  `whatsAppTriggerApi` (Meta App Client ID + Secret) and attach it to the
-  WhatsApp Trigger node; (2) replace `<SESSION_HASH_SALT>` in the Hash Session
-  node with the real salt; (3) activate → n8n auto-registers the Meta webhook;
-  (4) message the business number to test live. Watch-items: embed node uses
-  `predefinedCredentialType: googlePalmApi` (swap to header-auth x-goog-api-key
-  if it 401s); gemini-flash thinking-budget (maxOutputTokens=2048 to mitigate).
+- ✅ **Go-live ingress DONE (supersedes the old trigger checklist):** native
+  WhatsApp Trigger was replaced by custom webhook nodes (`GET` verify + `POST`
+  events) at `https://touriscam.app.n8n.cloud/webhook/touriscam-whatsapp`; the WABA
+  is subscribed to the app. Production session salt is set in `Hash Session`.
+  Streaming is disabled (`responseNode` responds before the agent runs).
+  Model history: native `gemini-flash-latest` hung, `gemini-3.8-flash` hit 503
+  high-demand after the key change, and current live model is verified
+  `models/gemini-3.5-flash-lite`.
 - ✅ **Phase C + D BUILT & pinned-tested** (28 Nov). Agent `JkaZRlIWDy2oRlqB`
-  expanded to **9 tools** (added `find_places`, `emergency_and_phrase_helper`,
+  was expanded to **9 tools** here (added `find_places`, `emergency_and_phrase_helper`,
   `save_itinerary_draft`, `confirm_itinerary`, `send_whatsapp_location`,
   `check_weather` [Open-Meteo, keyless], `currency_rates_xaf` [open.er-api, keyless])
   + system prompt v3 (`n8n/AGENT_SYSTEM_PROMPT.txt`) covering all tools, the
-  Draft→Confirm itinerary flow, and city coordinates. New **Reminder Cron**
-  workflow `fkgcSD75rdb2L7jT` (5-min Schedule → find due reminders + decrypt
-  phone via `pgp_sym_decrypt` → send WhatsApp → mark sent); pinned test passed.
+  Draft→Confirm itinerary flow, and city coordinates. The latest pass brings it to
+  **12 tools** (adds `opt_in_reminders`, `send_whatsapp_quick_replies`, and the existing
+  `make_calendar_link` tool). New **Reminder Cron** workflow `fkgcSD75rdb2L7jT`
+  (5-min Schedule → find due reminders + decrypt phone via `pgp_sym_decrypt` → send
+  WhatsApp → mark sent); pinned test passed. Cron is published/active, but delivery
+  remains blocked until `PROFILE_ENC_KEY` is set in n8n.
 - ✅ **Calendar = link approach** (28 Nov, user-chosen): added `make_calendar_link`
   Code tool (10th agent tool) that builds a Google Calendar "add to calendar" URL
   — zero credential, zero OAuth, no email/PII. The agent sends the link after a
   confirmed itinerary; the tourist taps to save it to their own calendar. (The
   service-account/attendee-invite path was dropped as unnecessary.)
-- ⚠️ **Remaining prerequisites to make reminders fully live:**
-  - **Reminders firing** — the cron engine is ready but will find 0 rows until:
-    (a) the agent captures phone + `contact_consent` into `tourist_profiles`
-    (`update_user_profile` currently writes profile fields only, not phone/consent),
-    and (b) `confirm_itinerary` (or a follow-up) inserts rows into
-    `scheduled_reminders`. Also set `<PROFILE_ENC_KEY>` in Find Due Reminders and
-    `<WHATSAPP_PHONE_NUMBER_ID>` in Send Reminder (placeholders, like the salt).
+- ✅ **Reminder prerequisites implemented (supersedes the old placeholder note):**
+  `opt_in_reminders` captures explicit consent and encrypted phone via an upsert;
+  `confirm_itinerary` inserts `scheduled_reminders`; cron uses
+  `{{ $vars.PROFILE_ENC_KEY }}` and the production phone number id, and is active.
+  **Verified blocker:** `PROFILE_ENC_KEY` is currently unset/null in n8n, so
+  `contact_consent` is stored but `phone_enc` is NULL. Set that variable (same key as
+  any existing encrypted data), send "Yes, remind me" again, then rerun the cron.
 - Deferred robustness (both workflows): dedicated error-fallback reply branch.
 
 ---
@@ -73,11 +98,14 @@ wiring the Twilio Sandbox webhook. Voice notes are Phase 2.
 _Day 2 COMPLETE — RAG working end-to-end._ 118 chunks embedded in Supabase;
 semantic retrieval + guardrailed multilingual answers validated (EN/FR/miss-case).
 
-## Working models (this Gemini key)
+## Working models (current Gemini key)
 - Embedding: `gemini-embedding-001` (truncated to 768 dims via output_dimensionality).
-- Generation: `gemini-flash-latest` — a THINKING model, so `thinking_budget=0` is
-  set (otherwise it spends the whole token budget on hidden thoughts → empty text).
-- NOT available on this key: `gemini-2.0-flash`, `gemini-2.5-flash`, `text-embedding-004`.
+- Generation (live v2): `gemini-3.5-flash-lite` — verified by raw probe and full
+  agent/webhook/WhatsApp round-trip. `gemini-3.1-flash-lite` also succeeded in probe.
+- Avoid: `gemini-3.8-flash` (503 high-demand), `gemini-3.7-flash` (503 high-demand),
+  `gemini-2.5-flash` (retired/no longer available to new users on this key).
+- Historical v1 note: `gemini-flash-latest` worked earlier as a THINKING model with
+  `thinking_budget=0`, but the native node hung in the migrated v2 setup.
 
 ## Completed
 - ✅ Git repo initialized locally and connected to `ESPRITJOKER/TourisKam-AI-` (Apache LICENSE preserved).
