@@ -1,8 +1,68 @@
 # TOURISCAM AI STATUS
 
-_Last updated: 2026-09-12 (Day 3 — WhatsApp workflow built in n8n ✅)_
+_Last updated: 2026-11-28 (v2 agent upgrade — Phase A schema applied ✅)_
 
-## Current Phase
+## v2 AGENT UPGRADE (current track)
+Upgrading the fixed RAG pipeline into a stateful, tool-calling concierge agent.
+Channel = Meta WhatsApp Cloud API; LLM = Gemini only; privacy = two-plane
+(salted `session_id` hash is the universal key; raw phone/email only on
+`tourist_profiles`, pgp_sym_encrypted + consent-gated).
+
+- ✅ **Migrated** v1 workflow to new instance `touriscam.app.n8n.cloud`
+  (workflow `jspEf2hg64wbNja9`, pinned-test verified).
+- ✅ **Credentials created** on the instance (28 Nov): `Postgres account`
+  (`postgres`), `WhatsApp account` (`whatsAppApi`, Meta), `Google Gemini(PaLM)
+  Api account` (`googlePalmApi`). The last two are for the Phase B agent nodes.
+- ✅ **Phase A APPLIED** (28 Nov) to live Supabase via a one-off n8n Postgres
+  node using `db/v2_agent_schema.sql` + `db/v2_agent_seed.sql`. Verified counts:
+  `cameroon_transport_tariffs`=13, `cameroon_pois`=6, `tourist_profiles`=0,
+  `pending_itineraries`=0, `scheduled_reminders`=0. Rollback:
+  `db/v2_agent_schema_rollback.sql`.
+- ✅ **Phase B BUILT & pinned-tested** (28 Nov) — new workflow **TourisCam
+  WhatsApp Agent** (`JkaZRlIWDy2oRlqB`, 24 nodes) on the instance. Architecture:
+  Meta **WhatsApp Trigger** → Normalize → Hash Session → IF text →
+  [deterministic grounding: Gemini embed → match_documents RAG + FCDO safety +
+  Tariff Guard → Format Context] → Load Profile → Build System Prompt v3 →
+  **AI Agent** (Gemini `models/gemini-flash-latest` + **Postgres Chat Memory**
+  20-msg, keyed by the salted session_id + tools **get_live_transport_fare**,
+  **update_user_profile**) → Format Answer → WhatsApp send → analytics logging.
+  Non-text → bilingual text-only reply. Design refinement: RAG/FCDO/Tariff Guard
+  kept DETERMINISTIC (grounding guarantee) rather than optional tools; the two
+  live tools are the structured/stateful ones. Pinned test (exec 3) passed:
+  routing, hash privacy, profile injection, trust-labelled context, analytics
+  all correct.
+- ⏭️ **Go-live pending (user):** (1) create the 4th credential
+  `whatsAppTriggerApi` (Meta App Client ID + Secret) and attach it to the
+  WhatsApp Trigger node; (2) replace `<SESSION_HASH_SALT>` in the Hash Session
+  node with the real salt; (3) activate → n8n auto-registers the Meta webhook;
+  (4) message the business number to test live. Watch-items: embed node uses
+  `predefinedCredentialType: googlePalmApi` (swap to header-auth x-goog-api-key
+  if it 401s); gemini-flash thinking-budget (maxOutputTokens=2048 to mitigate).
+- ✅ **Phase C + D BUILT & pinned-tested** (28 Nov). Agent `JkaZRlIWDy2oRlqB`
+  expanded to **9 tools** (added `find_places`, `emergency_and_phrase_helper`,
+  `save_itinerary_draft`, `confirm_itinerary`, `send_whatsapp_location`,
+  `check_weather` [Open-Meteo, keyless], `currency_rates_xaf` [open.er-api, keyless])
+  + system prompt v3 (`n8n/AGENT_SYSTEM_PROMPT.txt`) covering all tools, the
+  Draft→Confirm itinerary flow, and city coordinates. New **Reminder Cron**
+  workflow `fkgcSD75rdb2L7jT` (5-min Schedule → find due reminders + decrypt
+  phone via `pgp_sym_decrypt` → send WhatsApp → mark sent); pinned test passed.
+- ✅ **Calendar = link approach** (28 Nov, user-chosen): added `make_calendar_link`
+  Code tool (10th agent tool) that builds a Google Calendar "add to calendar" URL
+  — zero credential, zero OAuth, no email/PII. The agent sends the link after a
+  confirmed itinerary; the tourist taps to save it to their own calendar. (The
+  service-account/attendee-invite path was dropped as unnecessary.)
+- ⚠️ **Remaining prerequisites to make reminders fully live:**
+  - **Reminders firing** — the cron engine is ready but will find 0 rows until:
+    (a) the agent captures phone + `contact_consent` into `tourist_profiles`
+    (`update_user_profile` currently writes profile fields only, not phone/consent),
+    and (b) `confirm_itinerary` (or a follow-up) inserts rows into
+    `scheduled_reminders`. Also set `<PROFILE_ENC_KEY>` in Find Due Reminders and
+    `<WHATSAPP_PHONE_NUMBER_ID>` in Send Reminder (placeholders, like the salt).
+- Deferred robustness (both workflows): dedicated error-fallback reply branch.
+
+---
+
+## Current Phase (v1 history)
 **Day 3 IN PROGRESS — WhatsApp round-trip built (text), pending live credentials.**
 The full text pipeline is built and validated as an n8n workflow (`TourisCam
 WhatsApp`, id `LACeG3RxqrtB7Jwn`). It runs the same guardrailed RAG as Day 2
@@ -104,7 +164,7 @@ semantic retrieval + guardrailed multilingual answers validated (EN/FR/miss-case
   logging, voice-note branch). Published.
 
 ## Completed (Day 3 — WhatsApp workflow)
-- ✅ n8n Cloud connected via n8n MCP (`thementalist.app.n8n.cloud`).
+- ✅ n8n Cloud connected via n8n MCP (`touriscam.app.n8n.cloud`).
 - ✅ Built & validated the `TourisCam WhatsApp` workflow (19 nodes, id
   `LACeG3RxqrtB7Jwn`) — text round-trip: Twilio webhook (instant ACK) → normalize
   → Gemini embed (768) → Supabase `match_documents(embedding,5,0.5)` → format
@@ -149,7 +209,7 @@ semantic retrieval + guardrailed multilingual answers validated (EN/FR/miss-case
 - ✅ 3 n8n credentials created (Header Auth `x-goog-api-key`, Postgres pooler,
   Twilio API-key) and attached to all 8 nodes via MCP.
 - ✅ Workflow **published/active** (activeVersionId `74a6f175…`, triggerCount 1).
-  Production webhook `https://thementalist.app.n8n.cloud/webhook/touriscam-whatsapp`.
+  Production webhook `https://touriscam.app.n8n.cloud/webhook/touriscam-whatsapp`.
 
 ## Blocked (user actions — final gate for the live phone test)
 - **Set the Twilio WhatsApp Sandbox "when a message comes in"** to the webhook

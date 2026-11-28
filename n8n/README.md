@@ -4,9 +4,9 @@ The P0 demo spine: a tourist messages the **Twilio WhatsApp Sandbox**, n8n runs
 the guardrailed RAG pipeline and replies on WhatsApp, and anonymous analytics are
 logged to Supabase. n8n is the only orchestrator (no FastAPI/Python service).
 
-- **Live workflow:** `TourisCam WhatsApp` — id `LACeG3RxqrtB7Jwn`
-  on <https://thementalist.app.n8n.cloud/workflow/LACeG3RxqrtB7Jwn>
-- **Production webhook:** `https://thementalist.app.n8n.cloud/webhook/touriscam-whatsapp`
+- **Live workflow:** `TourisCam WhatsApp` — id `jspEf2hg64wbNja9`
+  on <https://touriscam.app.n8n.cloud/workflow/jspEf2hg64wbNja9>
+- **Production webhook:** `https://touriscam.app.n8n.cloud/webhook/touriscam-whatsapp`
 - **Backup:** `touriscam_whatsapp.workflow.json` (import into a fresh instance if the live copy is lost)
 - **Status:** text round-trip + safety advisories + Tariff Guard (2026-09-15). Voice notes = Phase 2.
 
@@ -67,7 +67,7 @@ importing the backup, replace the placeholder with a new random value
 2. From your phone, send the **join `<code>`** to **+1 415 523 8886** to join the sandbox.
 3. In the sandbox settings, set **"When a message comes in"** to the n8n
    **Production** webhook URL (POST):
-   `https://thementalist.app.n8n.cloud/webhook/touriscam-whatsapp`
+   `https://touriscam.app.n8n.cloud/webhook/touriscam-whatsapp`
 
 ### 4. Activate the workflow
 Toggle the workflow to **Active** in n8n (the production webhook only serves when active).

@@ -6,6 +6,8 @@
 *.key
 credentials.json
 service-account*.json
+.mcp.json
+.mcp.local.json
 
 # Python
 __pycache__/
