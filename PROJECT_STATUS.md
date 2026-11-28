@@ -1,6 +1,6 @@
 # TOURISCAM AI STATUS
 
-_Last updated: 2026-11-28 (v2 agent live; end-to-end reply, buttons, itinerary and reminders verified ✅)_
+_Last updated: 2026-11-28 (v2 agent live; greetings, replies, buttons, itinerary and reminders verified ✅)_
 
 ### Latest pass (28 Nov, after the v2 upgrade log below)
 - Agent `JkaZRlIWDy2oRlqB` is **published/live** at 39 nodes with 12 tools: added
@@ -19,6 +19,9 @@ _Last updated: 2026-11-28 (v2 agent live; end-to-end reply, buttons, itinerary a
 - Additional live verifications: button tap normalization + reminder opt-in (exec `72`),
   real Graph API interactive buttons (exec `87`), itinerary draft save (exec `103`),
   confirmation → two `scheduled_reminders` rows (exec `113`).
+- Short greetings now use the saved profile name: `hey` with name `Nova` replied
+  `Hey Nova! What would you like to do today?` (exec `141`). Rule covers hi/hello/
+  hey/greetings and French/Pidgin equivalents, and overrides firstContact re-asking.
 - Still blocking: `PROFILE_ENC_KEY` is unset/null in n8n, so consent is stored but
   `phone_enc` stays NULL and cron delivery has no due rows. The temporary Meta token
   also needs replacing before go-live. See `HANDOFF.md` §7 for the checklist.

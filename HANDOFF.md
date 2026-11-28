@@ -1,6 +1,6 @@
 # TourisCam AI — v2 Agent Handoff (for opencode)
 
-_Last updated: 2026-11-28 after live end-to-end fixes and retests._
+_Last updated: 2026-11-28 after greeting personalisation and live retest._
 
 ## 1. What this is
 TourisCam AI = a multilingual (EN/FR/Cameroon Pidgin) WhatsApp tourism concierge for Cameroon.
@@ -14,7 +14,7 @@ v1 was a fixed RAG pipeline; v2 is a **stateful, tool-calling AI agent** on n8n 
 
 ## 2. Key IDs
 - **Agent workflow:** `JkaZRlIWDy2oRlqB` ("TourisCam WhatsApp Agent") — live bot, 39 nodes.
-  Published version after this pass: `240e3d8b-b5bc-4cbc-bec0-54c7620a45b1`.
+  Published version after this pass: `d87e2276-9b33-47e7-a05d-d3cd492bb96d`.
 - **Reminder cron workflow:** `fkgcSD75rdb2L7jT` ("TourisCam Reminder Cron") — now **active**, 5 nodes.
   Published version: `17b04dec-93de-47cc-9248-350ea19f3564`. Manual test execution `44` succeeded.
 - **Diagnostic workflows:** `43EomINC4X6rLcDK` ("Diag Gemini") and `Wvt5xuaWxvrjykyQ` ("Temp Gemini Probe") — both **archived**; neither is part of the bot.
@@ -52,6 +52,7 @@ Agent subnodes: model **Gemini Flash** (`models/gemini-3.5-flash-lite` — 3.8 F
    - `confirm_itinerary` inserts `scheduled_reminders` rows from `itinerary_json` and casts the jsonb day ordinality to `int` (previous `date + bigint` error). Verified: two reminder rows created for Kribi Beach and Chutes de la Lobé, exec `113`.
    - Cron decrypts with `{{ $vars.PROFILE_ENC_KEY }}`; `Send Reminder` uses phone number id `1440548959147289`. Cron is published/active.
 5. **Interactive quick replies:** `send_whatsapp_quick_replies` posts a WhatsApp `interactive` button payload to Graph API `v23.0/{phone_number_id}/messages`. **Important:** v23 requires `action.buttons[].reply.{id,title}` (a flat `id` is rejected with "Unexpected key id"). Verified by sending real buttons to the test number (exec `87`). `Normalize Message` reads `interactive.button_reply`, `interactive.list_reply` and legacy `button.text` as text — verified by a simulated button tap in exec `72`.
+6. **Greeting personalisation:** `Polish System Prompt` now adds a `GREETINGS WITH A SAVED NAME` rule. A standalone short greeting (hi/hello/hey/greetings, bonjour/salut/bonsoir, etc.) uses the exact name from `TOURIST PROFILE`, asks what the traveller wants to do today, and does not re-ask for the name even when `firstContact=true`. Verified live: profile name `Nova`, message `hey` → `Hey Nova! What would you like to do today?` (exec `141`).
 
 Prompt source of truth: `n8n/AGENT_SYSTEM_PROMPT.txt` (updated to match the runtime prompt).
 
