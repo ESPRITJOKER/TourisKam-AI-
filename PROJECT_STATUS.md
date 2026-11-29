@@ -1,9 +1,9 @@
 # TOURISCAM AI STATUS
 
-_Last updated: 2026-11-28 (v2 agent live; greetings, replies, buttons, itinerary and reminders verified ✅)_
+_Last updated: 2026-11-29 (v2 agent live; greetings, buttons, itinerary, reminders and chat-history repair verified ✅)_
 
-### Latest pass (28 Nov, after the v2 upgrade log below)
-- Agent `JkaZRlIWDy2oRlqB` is **published/live** at 39 nodes with 12 tools: added
+### Latest pass (29 Nov, after the v2 upgrade log below)
+- Agent `JkaZRlIWDy2oRlqB` is **published/live** at 41 nodes with 12 tools: added
   `opt_in_reminders` (explicit consent + `pgp_sym_encrypt` with `{{ $vars.PROFILE_ENC_KEY }}`)
   and `send_whatsapp_quick_replies` (Graph API `v23.0` interactive buttons via the
   existing `WhatsApp account` credential). `Normalize Message` now accepts button/list
@@ -22,6 +22,12 @@ _Last updated: 2026-11-28 (v2 agent live; greetings, replies, buttons, itinerary
 - Short greetings now use the saved profile name: `hey` with name `Nova` replied
   `Hey Nova! What would you like to do today?` (exec `141`). Rule covers hi/hello/
   hey/greetings and French/Pidgin equivalents, and overrides firstContact re-asking.
+- **29 Nov — chat-history repair:** exec `455` failed with Gemini `400 Bad Request`
+  because the 40-row Postgres memory window started with orphaned tool-call rows.
+  Added `Repair Chat History` + `Restore Agent Input` (agent now 41 nodes) and cleared
+  the affected session. Republished at `484ca1ae-d7df-4ce5-8da2-49ac5f56e787`.
+  Live retest: `hey` → `Hey Nova! What would you like to do today?` (exec `463`);
+  explicit `get_live_transport_fare` tool call succeeded (exec `471`).
 - Still blocking: `PROFILE_ENC_KEY` is unset/null in n8n, so consent is stored but
   `phone_enc` stays NULL and cron delivery has no due rows. The temporary Meta token
   also needs replacing before go-live. See `HANDOFF.md` §7 for the checklist.
